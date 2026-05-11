@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎮 PlayStation Quiz Battle</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@400;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a1a;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Exo 2', sans-serif;
+    overflow: hidden;
+    background-image:
+      radial-gradient(ellipse at 20% 50%, rgba(0, 100, 255, 0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 50%, rgba(255, 0, 100, 0.08) 0%, transparent 50%);
+  }
+
+  /* ── Título ── */
+  .title-bar {
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .title-bar h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 2rem;
+    background: linear-gradient(90deg, #00aaff, #ff00aa, #00aaff);
+    background-size: 200%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: gradientShift 3s ease infinite;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+  }
+  @keyframes gradientShift {
+    0%,100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+  .title-bar p {
+    color: #556;
+    font-size: 0.85rem;
+    margin-top: 4px;
+  }
+
+  /* ── Layout principal ── */
+  .game-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 1400px;
+    padding: 10px;
+  }
+
+  /* ── TV ── */
+  .tv-wrapper {
+    position: relative;
+    flex-shrink: 0;
+  }
+  .tv-body {
+    background: linear-gradient(145deg, #1a1a2e, #0f0f1a);
+    border-radius: 20px;
+    padding: 18px;
+    border: 2px solid #222;
+    box-shadow:
+      0 0 40px rgba(0,100,255,0.15),
+      inset 0 0 30px rgba(0,0,0,0.5),
+      0 20px 60px rgba(0,0,0,0.6);
+    position: relative;
+  }
+  .tv-screen {
+    width: 700px;
+    height: 420px;
+    background: #000;
+    border-radius: 12px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #111;
+  }
+  .tv-screen::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(255,255,255,0.015) 2px,
+      rgba(255,255,255,0.015) 4px
+    );
+    pointer-events: none;
+    z-index: 10;
+  }
+  .tv-screen::after {
+    content: '';
+    position: absolute;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.3) 100%);
+    pointer-events: none;
+    z-index: 11;
+  }
+  .tv-brand {
+    text-align: center;
+    color: #333;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.6rem;
+    margin-top: 8px;
+    letter-spacing: 4px;
+  }
+  .tv-stand {
+    width: 120px;
+    height: 8px;
+    background: linear-gradient(to bottom, #222, #111);
+    margin: 0 auto;
+    border-radius: 0 0 10px 10px;
+  }
+
+  /* ── Contenido de la pantalla ── */
+  .screen-content {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 25px;
+    z-index: 5;
+  }
+
+  /* Pantalla de inicio */
+  .start-screen {
+    text-align: center;
+    color: #fff;
+  }
+  .start-screen .logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 2.5rem;
+    font-weight: 900;
+    margin-bottom: 10px;
+    text-shadow: 0 0 20px rgba(0,150,255,0.5);
+  }
+  .start-screen .logo span:nth-child(1) { color: #00aaff; }
+  .start-screen .logo span:nth-child(2) { color: #ff00aa; }
+  .start-screen .subtitle {
+    color: #889;
+    font-size: 1rem;
+    margin-bottom: 30px;
+  }
+  .start-screen .press-start {
+    font-family: 'Orbitron', sans-serif;
+    color: #0f0;
+    font-size: 1.1rem;
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* Pantalla de preguntas */
+  .question-screen { display: none; width: 100%; height: 100%; flex-direction: column; }
+
+  .question-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 10px;
+    padding: 8px 15px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 10px;
+  }
+  .q-category {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.7rem;
+    color: #0af;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .q-timer {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.2rem;
+    color: #ff4444;
+    font-weight: 700;
+  }
+  .q-progress {
+    font-size: 0.75rem;
+    color: #667;
+  }
+
+  .question-text {
+    color: #fff;
+    font-size: 1.2rem;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 15px;
+    line-height: 1.4;
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+    flex: 1;
+  }
+
+  .option-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 15px;
+    border-radius: 12px;
+    border: 2px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.03);
+    position: relative;
+    transition: all 0.15s;
+  }
+  .option-box .opt-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.75rem;
+    color: #445;
+    min-width: 22px;
+  }
+  .option-box .opt-text {
+    color: #ccd;
+    font-size: 0.95rem;
+    flex: 1;
+  }
+  .option-box .p1-cursor, .option-box .p2-cursor {
+    display: none;
+    font-size: 1.1rem;
+    animation: pulse 0.6s ease infinite alternate;
+  }
+  @keyframes pulse { to { transform: scale(1.3); } }
+  .option-box.p1-hover { border-color: #00aaff; background: rgba(0,170,255,0.1); }
+  .option-box.p1-hover .p1-cursor { display: block; }
+  .option-box.p2-hover { border-color: #ff00aa; background: rgba(255,0,170,0.1); }
+  .option-box.p2-hover .p2-cursor { display: block; }
+
+  .option-box.correct {
+    border-color: #0f0 !important;
+    background: rgba(0,255,0,0.15) !important;
+    animation: correctFlash 0.5s ease;
+  }
+  .option-box.wrong {
+    border-color: #f00 !important;
+    background: rgba(255,0,0,0.15) !important;
+    animation: wrongShake 0.4s ease;
+  }
+  @keyframes correctFlash {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+  }
+  @keyframes wrongShake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+
+  /* Pantalla de resultados */
+  .result-screen { display: none; text-align: center; color: #fff; width: 100%; }
+  .result-screen h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.8rem;
+    margin-bottom: 20px;
+  }
+  .result-scores {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    margin-bottom: 25px;
+  }
+  .result-player {
+    padding: 20px 30px;
+    border-radius: 15px;
+    min-width: 180px;
+  }
+  .result-player.p1-result {
+    border: 2px solid #00aaff;
+    background: rgba(0,170,255,0.08);
+  }
+  .result-player.p2-result {
+    border: 2px solid #ff00aa;
+    background: rgba(255,0,170,0.08);
+  }
+  .result-player .rp-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.8rem;
+    margin-bottom: 5px;
+    letter-spacing: 2px;
+  }
+  .result-player.p1-result .rp-name { color: #00aaff; }
+  .result-player.p2-result .rp-name { color: #ff00aa; }
+  .result-player .rp-score {
+    font-size: 2.5rem;
+    font-weight: 900;
+    font-family: 'Orbitron', sans-serif;
+  }
+  .result-player .rp-label { font-size: 0.75rem; color: #667; }
+  .winner-banner {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.3rem;
+    padding: 12px 25px;
+    border-radius: 10px;
+    display: inline-block;
+    margin-bottom: 20px;
+  }
+  .winner-banner.p1-wins { background: rgba(0,170,255,0.2); color: #00aaff; border: 2px solid #00aaff; }
+  .winner-banner.p2-wins { background: rgba(255,0,170,0.2); color: #ff00aa; border: 2px solid #ff00aa; }
+  .winner-banner.draw { background: rgba(255,200,0,0.2); color: #ffc800; border: 2px solid #ffc800; }
+
+  .play-again-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.9rem;
+    padding: 12px 30px;
+    border: 2px solid #0f0;
+    background: rgba(0,255,0,0.1);
+    color: #0f0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 2px;
+  }
+  .play-again-btn:hover {
+    background: rgba(0,255,0,0.2);
+    transform: scale(1.05);
+  }
+
+  /* ── Joystick Container ── */
+  .joystick-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .player-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.75rem;
+    letter-spacing: 3px;
+    padding: 5px 15px;
+    border-radius: 20px;
+  }
+  .player-label.p1 { color: #00aaff; border: 1px solid rgba(0,170,255,0.3); background: rgba(0,170,255,0.05); }
+  .player-label.p2 { color: #ff00aa; border: 1px solid rgba(255,0,170,0.3); background: rgba(255,0,170,0.05); }
+
+  .joystick-base {
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #2a2a3e, #111122);
+    border: 2px solid #222;
+    position: relative;
+    box-shadow:
+      0 8px 30px rgba(0,0,0,0.5),
+      inset 0 2px 10px rgba(255,255,255,0.03);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .joystick-base.p1-base { border-color: rgba(0,170,255,0.2); box-shadow: 0 8px 30px rgba(0,100,255,0.15), inset 0 2px 10px rgba(255,255,255,0.03); }
+  .joystick-base.p2-base { border-color: rgba(255,0,170,0.2); box-shadow: 0 8px 30px rgba(255,0,100,0.15), inset 0 2px 10px rgba(255,255,255,0.03); }
+
+  .joystick-handle {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    transition: box-shadow 0.2s;
+  }
+  .p1-base .joystick-handle {
+    background: radial-gradient(circle at 35% 30%, #4dc9f6, #0066aa);
+    box-shadow: 0 4px 15px rgba(0,170,255,0.4), inset 0 2px 4px rgba(255,255,255,0.3);
+  }
+  .p2-base .joystick-handle {
+    background: radial-gradient(circle at 35% 30%, #f64dc9, #aa0066);
+    box-shadow: 0 4px 15px rgba(255,0,170,0.4), inset 0 2px 4px rgba(255,255,255,0.3);
+  }
+  .joystick-handle::after {
+    content: '';
+    position: absolute;
+    top: 15%; left: 15%;
+    width: 30%; height: 30%;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.3);
+  }
+
+  /* Botones del control */
+  .controller-buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 35px);
+    gap: 6px;
+    margin-top: 5px;
+  }
+  .ctrl-btn {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.1);
+    transition: all 0.15s;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .ctrl-btn:active { transform: scale(0.9); }
+  .p1-btn { background: rgba(0,170,255,0.15); color: #00aaff; }
+  .p1-btn:hover { background: rgba(0,170,255,0.3); }
+  .p2-btn { background: rgba(255,0,170,0.15); color: #ff00aa; }
+  .p2-btn:hover { background: rgba(255,0,170,0.3); }
+
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 28px);
+    grid-template-rows: repeat(3, 28px);
+    gap: 2px;
+    margin-top: 8px;
+  }
+  .dpad-btn {
+    width: 28px;
+    height: 28px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    color: #445;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.1s;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .dpad-btn:active { background: rgba(255,255,255,0.15); }
+  .dpad-btn.empty { visibility: hidden; }
+
+  .score-display {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.8rem;
+    margin-top: 5px;
+    padding: 4px 12px;
+    border-radius: 10px;
+    letter-spacing: 2px;
+  }
+  .p1-score { color: #00aaff; border: 1px solid rgba(0,170,255,0.2); background: rgba(0,170,255,0.05); }
+  .p2-score { color: #ff00aa; border: 1px solid rgba(255,0,170,0.2); background: rgba(255,0,170,0.05); }
+
+  /* ── Indicador de selección en pantalla ── */
+  .selection-indicator {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 20px;
+    z-index: 5;
+    font-size: 0.7rem;
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 1px;
+  }
+  .sel-p1 { color: #00aaff; }
+  .sel-p2 { color: #ff00aa; }
+
+  /* ── Partículas de fondo ── */
+  .particles {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .particle {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 50%;
+    animation: floatUp linear infinite;
+  }
+  @keyframes floatUp {
+    0% { transform: translateY(100vh) scale(0); opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 1200px) {
+    .tv-screen { width: 500px; height: 320px; }
+    .joystick-base { width: 150px; height: 150px; }
+    .joystick-handle { width: 58px; height: 58px; }
+    .question-text { font-size: 1rem; }
+    .option-box .opt-text { font-size: 0.85rem; }
+  }
+  @media (max-width: 900px) {
+    .game-container { flex-direction: column; gap: 15px; }
+    .tv-screen { width: 90vw; height: 280px; }
+    .joystick-area { flex-direction: row; gap: 30px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="particles" id="particles"></div>
+
+<div class="title-bar">
+  <h1>🎮 Quiz Battle Random 🎮</h1>
+  <p>¡Dos jugadores, un ganador!</p>
+</div>
+
+<div class="game-container">
+
+  <!-- JOYSTICK JUGADOR 1 -->
+  <div class="joystick-area">
+    <div class="player-label p1">▶ JUGADOR 1</div>
+    <div class="joystick-base p1-base" id="joy1" data-player="1">
+      <div class="joystick-handle" id="handle1"></div>
+    </div>
+    <div class="dpad" id="dpad1">
+      <div class="dpad-btn empty"></div>
+      <div class="dpad-btn" data-dir="up" data-player="1">▲</div>
+      <div class="dpad-btn empty"></div>
+      <div class="dpad-btn" data-dir="left" data-player="1">◄</div>
+      <div class="dpad-btn empty"></div>
+      <div class="dpad-btn" data-dir="right" data-player="1">►</div>
+      <div class="dpad-btn empty"></div>
+      <div class="dpad-btn" data-dir="down" data-player="1">▼</div>
+      <div class="dpad-btn empty"></div>
+    </div>
+    <div class="controller-buttons">
+      <div class="ctrl-btn p1-btn" data-action="confirm" data-player="1">✓</div>
+      <div class="ctrl-btn p1-btn" data-action="cancel" data-player="1">✗</div>
+      <div class="ctrl-btn p1-btn" data-action="confirm" data-player="1">A</div>
+      <div class="ctrl-btn p1-btn" data-action="cancel" data-player="1">B</div>
+    </div>
+    <div class="score-display p1-score" id="score1">PUNTOS: 0</div>
+  </div>
+
+  <!-- TELEVISOR -->
+  <div class="tv-wrapper">
+    <div class="tv-body">
+      <div class="tv-screen" id="tvScreen">
+
+        <!-- Pantalla de inicio -->
+        <div class="screen-content start-screen" id="startScreen">
+          <div class="logo">
+            <span>Que gane</span> <span>el mejor</span>
+          </div>
+          <div class="subtitle">⚔️ Quiz de Cultura General ⚔️</div>
+          <div class="press-start">▸ Presiona A para comenzar ◂</div>
+        </div>
+
+        <!-- Pantalla de preguntas -->
+        <div class="screen-content question-screen" id="questionScreen">
+          <div class="question-header">
+            <span class="q-category" id="qCategory">CATEGORÍA</span>
+            <span class="q-timer" id="qTimer">15</span>
+            <span class="q-progress" id="qProgress">1/10</span>
+          </div>
+          <div class="question-text" id="qText">Pregunta aquí</div>
+          <div class="options-grid" id="optionsGrid">
+            <div class="option-box" data-index="0">
+              <span class="opt-label">A</span>
+              <span class="opt-text">Opción A</span>
+              <span class="p1-cursor">🔵</span>
+              <span class="p2-cursor">🔴</span>
+            </div>
+            <div class="option-box" data-index="1">
+              <span class="opt-label">B</span>
+              <span class="opt-text">Opción B</span>
+              <span class="p1-cursor">🔵</span>
+              <span class="p2-cursor">🔴</span>
+            </div>
+            <div class="option-box" data-index="2">
+              <span class="opt-label">C</span>
+              <span class="opt-text">Opción C</span>
+              <span class="p1-cursor">🔵</span>
+              <span class="p2-cursor">🔴</span>
+            </div>
+            <div class="option-box" data-index="3">
+              <span class="opt-label">D</span>
+              <span class="opt-text">Opción D</span>
+              <span class="p1-cursor">🔵</span>
+              <span class="p2-cursor">🔴</span>
+            </div>
+          </div>
+          <div class="selection-indicator">
+            <span class="sel-p1">J1: Botón A = Confirmar</span>
+            <span class="sel-p2">J2: Botón A = Confirmar</span>
+          </div>
+        </div>
+
+        <!-- Pantalla de resultados -->
+        <div class="screen-content result-screen" id="resultScreen">
+          <h2>🏆 RESULTADO FINAL 🏆</h2>
+          <div class="winner-banner" id="winnerBanner">GANADOR</div>
+          <div class="result-scores">
+            <div class="result-player p1-result">
+              <div class="rp-name">JUGADOR 1</div>
+              <div class="rp-score" id="finalScore1">0</div>
+              <div class="rp-label">PUNTOS</div>
+            </div>
+            <div class="result-player p2-result">
+              <div class="rp-name">JUGADOR 2</div>
+              <div class="rp-score" id="finalScore2">0</div>
+              <div class="rp-label">PUNTOS</div>
+            </div>
+          </div>
+          <button class="play-again-btn" id="playAgainBtn">▶ JUGAR DE NUEVO</button>
+        </div>
+
+      </div>
+      <div class="tv-brand">PLAYSTATION QUIZ ARENA</div>
+    </div>
+    <div class="tv-stand"></div>
+  </div>
+
+  <!-- JOYSTICK JUGADOR 2 -->
+  <div class="joystick-area">
+    <div class="player-label p2">▶ JUGADOR 2</div>
+    <div class="joystick-base p2-base" id="joy2" data-player="2">
+      <div class="joystick-handle" id="handle2"></div>
+    </div>
+    <div class="dpad" id="dpad2">
+      <div class="dpad-btn empty"></div>
+      <div class="dpad-btn" data-dir="up" data-player="2">▲</div>
+      <div class="dpad-btn empty"></div>
+      <div class="dpad-btn" data-dir="left" data-player="2">◄</div>
+      <div class="dpad-btn empty"></div>
+      <div class="dpad-btn" data-dir="right" data-player="2">►</div>
+      <div class="dpad-btn empty"></div>
+      <div class="dpad-btn" data-dir="down" data-player="2">▼</div>
+      <div class="dpad-btn empty"></div>
+    </div>
+    <div class="controller-buttons">
+      <div class="ctrl-btn p2-btn" data-action="confirm" data-player="2">✓</div>
+      <div class="ctrl-btn p2-btn" data-action="cancel" data-player="2">✗</div>
+      <div class="ctrl-btn p2-btn" data-action="confirm" data-player="2">A</div>
+      <div class="ctrl-btn p2-btn" data-action="cancel" data-player="2">B</div>
+    </div>
+    <div class="score-display p2-score" id="score2">PUNTOS: 0</div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  BASE DE DATOS DE PREGUNTAS RANDOM
+// ══════════════════════════════════════════════
+const allQuestions = [
+  // 🌍 GEOGRAFÍA
+  {
+    category: "🌍 Geografía",
+    question: "¿Cuál es el río más largo del mundo?",
+    options: ["Nilo", "Amazonas", "Yangtsé", "Misisipi"],
+    correct: 1
+  },
+  {
+    category: "🌍 Geografía",
+    question: "¿Qué país tiene forma de bota?",
+    options: ["España", "Grecia", "Italia", "Portugal"],
+    correct: 2
+  },
+  {
+    category: "🌍 Geografía",
+    question: "¿Cuál es la capital de Australia?",
+    options: ["Sídney", "Melbourne", "Canberra", "Brisbane"],
+    correct: 2
+  },
+  {
+    category: "🌍 Geografía",
+    question: "¿En qué continente está Egipto?",
+    options: ["Asia", "Europa", "África", "América"],
+    correct: 2
+  },
+  
+  // 🔬 CIENCIA
+  {
+    category: "🔬 Ciencia",
+    question: "¿Cuál es el planeta más cercano al Sol?",
+    options: ["Venus", "Tierra", "Mercurio", "Marte"],
+    correct: 2
+  },
+  {
+    category: "🔬 Ciencia",
+    question: "¿Qué gas respiramos principalmente?",
+    options: ["Oxígeno", "Nitrógeno", "Dióxido de carbono", "Hidrógeno"],
+    correct: 1
+  },
+  {
+    category: "🔬 Ciencia",
+    question: "¿Cuántos huesos tiene el cuerpo humano adulto?",
+    options: ["206", "250", "300", "180"],
+    correct: 0
+  },
+  {
+    category: "🔬 Ciencia",
+    question: "¿Qué elemento químico tiene el símbolo 'O'?",
+    options: ["Oro", "Osmio", "Oxígeno", "Olivino"],
+    correct: 2
+  },
+  
+  // 🎬 CULTURA POP
+  {
+    category: "🎬 Cultura Pop",
+    question: "¿Quién es el creador de Minecraft?",
+    options: ["Notch", "Elon Musk", "Mark Zuckerberg", "Steve Jobs"],
+    correct: 0
+  },
+  {
+    category: "🎬 Cultura Pop",
+    question: "¿En qué año se estrenó la primera película de Harry Potter?",
+    options: ["1999", "2001", "2003", "2005"],
+    correct: 1
+  },
+  {
+    category: "🎬 Cultura Pop",
+    question: "¿Qué superhéroe es conocido como 'El Hombre de Acero'?",
+    options: ["Iron Man", "Superman", "Capitán América", "Thor"],
+    correct: 1
+  },
+  {
+    category: "🎬 Cultura Pop",
+    question: "¿Cuál es la serie más vista de Netflix según 2024?",
+    options: ["Stranger Things", "Wednesday", "Squid Game", "The Crown"],
+    correct: 2
+  },
+  
+  // ⚽ DEPORTES
+  {
+    category: "⚽ Deportes",
+    question: "¿Cuántos jugadores hay en un equipo de fútbol en el campo?",
+    options: ["9", "10", "11", "12"],
+    correct: 2
+  },
+  {
+    category: "⚽ Deportes",
+    question: "¿En qué deporte se usa la palabra 'ace'?",
+    options: ["Fútbol", "Tenis", "Baloncesto", "Béisbol"],
+    correct: 1
+  },
+  {
+    category: "⚽ Deportes",
+    question: "¿Qué país ha ganado más Copas del Mundo de fútbol?",
+    options: ["Alemania", "Argentina", "Brasil", "Italia"],
+    correct: 2
+  },
+  
+  // 💻 TECNOLOGÍA
+  {
+    category: "💻 Tecnología",
+    question: "¿Qué significa 'CPU'?",
+    options: ["Central Process Unit", "Computer Personal Unit", "Central Processing Unit", "Core Processing Unit"],
+    correct: 2
+  },
+  {
+    category: "💻 Tecnología",
+    question: "¿En qué año se lanzó el primer iPhone?",
+    options: ["2005", "2007", "2009", "2010"],
+    correct: 1
+  },
+  {
+    category: "💻 Tecnología",
+    question: "¿Qué empresa desarrolló el sistema operativo Android?",
+    options: ["Apple", "Microsoft", "Google", "Samsung"],
+    correct: 2
+  },
+  
+  // 🎨 ARTE Y HISTORIA
+  {
+    category: "🎨 Historia",
+    question: "¿En qué año llegó Cristóbal Colón a América?",
+    options: ["1492", "1500", "1485", "1510"],
+    correct: 0
+  },
+  {
+    category: "🎨 Historia",
+    question: "¿Quién pintó la Mona Lisa?",
+    options: ["Miguel Ángel", "Van Gogh", "Leonardo da Vinci", "Picasso"],
+    correct: 2
+  },
+  {
+    category: "🎨 Historia",
+    question: "¿Qué civilización construyó Machu Picchu?",
+    options: ["Azteca", "Maya", "Inca", "Olmeca"],
+    correct: 2
+  },
+  
+  // 🍕 CURIOSIDADES
+  {
+    category: "🍕 Curiosidades",
+    question: "¿Cuál es el alimento más pedido a domicilio en el mundo?",
+    options: ["Hamburguesas", "Pizza", "Sushi", "Tacos"],
+    correct: 1
+  },
+  {
+    category: "🍕 Curiosidades",
+    question: "¿Cuántas patas tiene una araña?",
+    options: ["6", "8", "10", "12"],
+    correct: 1
+  },
+  {
+    category: "🍕 Curiosidades",
+    question: "¿Qué animal es conocido como 'el rey de la selva'?",
+    options: ["Tigre", "Elefante", "León", "Gorila"],
+    correct: 2
+  },
+  {
+    category: "🍕 Curiosidades",
+    question: "¿Cuál es el idioma más hablado del mundo por número de hablantes nativos?",
+    options: ["Inglés", "Español", "Chino mandarín", "Hindi"],
+    correct: 2
+  },
+  
+  // 🎮 VIDEOJUEGOS
+  {
+    category: "🎮 Videojuegos",
+    question: "¿Cuál es el personaje principal de The Legend of Zelda?",
+    options: ["Zelda", "Link", "Ganon", "Epona"],
+    correct: 1
+  },
+  {
+    category: "🎮 Videojuegos",
+    question: "¿En qué año se lanzó PlayStation 1?",
+    options: ["1992", "1994", "1996", "1998"],
+    correct: 1
+  },
+  {
+    category: "🎮 Videojuegos",
+    question: "¿Qué empresa creó el personaje Mario?",
+    options: ["Sega", "Nintendo", "Sony", "Microsoft"],
+    correct: 1
+  },
+  
+  // 🎵 MÚSICA
+  {
+    category: "🎵 Música",
+    question: "¿Qué artista es conocido como 'El Rey del Pop'?",
+    options: ["Elvis Presley", "Michael Jackson", "Prince", "Freddie Mercury"],
+    correct: 1
+  },
+  {
+    category: "🎵 Música",
+    question: "¿Cuántas cuerdas tiene una guitarra estándar?",
+    options: ["4", "5", "6", "7"],
+    correct: 2
+  },
+  
+  // 🎲 MIX RANDOM EXTRA
+  {
+    category: "🧠 Lógica",
+    question: "Si tienes 3 manzanas y quitas 2, ¿cuántas tienes?",
+    options: ["1", "2", "3", "0"],
+    correct: 1
+  },
+  {
+    category: "🧠 Lógica",
+    question: "¿Qué mes tiene 28 días?",
+    options: ["Febrero", "Todos", "Ninguno", "Solo en año bisiesto"],
+    correct: 1
+  },
+  {
+    category: "🌍 Geografía",
+    question: "¿Cuál es el océano más grande del mundo?",
+    options: ["Atlántico", "Índico", "Ártico", "Pacífico"],
+    correct: 3
+  },
+  {
+    category: "🔬 Ciencia",
+    question: "¿A qué temperatura hierve el agua a nivel del mar?",
+    options: ["90°C", "100°C", "110°C", "120°C"],
+    correct: 1
+  },
+  {
+    category: "🎬 Cultura Pop",
+    question: "¿Qué estudio animó 'Toy Story'?",
+    options: ["DreamWorks", "Disney", "Pixar", "Warner Bros"],
+    correct: 2
+  },
+  {
+    category: "⚽ Deportes",
+    question: "¿Cuántos anillos tiene el símbolo olímpico?",
+    options: ["4", "5", "6", "7"],
+    correct: 1
+  },
+  {
+    category: "💻 Tecnología",
+    question: "¿Qué significa 'Wi-Fi'?",
+    options: ["Wireless Fidelity", "Wide Frequency", "WiFi International", "No significa nada específico"],
+    correct: 3
+  },
+  {
+    category: "🎨 Historia",
+    question: "¿En qué país se originó el sushi?",
+    options: ["China", "Corea", "Japón", "Tailandia"],
+    correct: 2
+  }
+];
+
+// ══════════════════════════════════════════════
+//  ESTADO DEL JUEGO
+// ══════════════════════════════════════════════
+const TOTAL_QUESTIONS = 10;
+const QUESTION_TIME = 15;
+
+let gameState = 'start'; // start, playing, result
+let questions = [];
+let currentQuestion = 0;
+let scores = { 1: 0, 2: 0 };
+let playerSelections = { 1: -1, 2: -1 };
+let playerLocked = { 1: false, 2: false };
+let timer = QUESTION_TIME;
+let timerInterval = null;
+let questionAnswered = false;
+
+// ══════════════════════════════════════════════
+//  PARTÍCULAS DE FONDO
+// ══════════════════════════════════════════════
+function createParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 40; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (5 + Math.random() * 10) + 's';
+    p.style.animationDelay = Math.random() * 10 + 's';
+    p.style.width = p.style.height = (1 + Math.random() * 2) + 'px';
+    container.appendChild(p);
+  }
+}
+createParticles();
+
+// ══════════════════════════════════════════════
+//  JOYSTICK VIRTUAL (Mouse/Touch)
+// ══════════════════════════════════════════════
+class VirtualJoystick {
+  constructor(baseEl, handleEl, playerNum) {
+    this.base = baseEl;
+    this.handle = handleEl;
+    this.player = playerNum;
+    this.active = false;
+    this.maxDist = 55;
+    this.currentDir = null;
+    this.onDirection = null;
+
+    this.bindEvents();
+  }
+
+  bindEvents() {
+    // Mouse
+    this.handle.addEventListener('mousedown', (e) => { e.preventDefault(); this.start(e); });
+    document.addEventListener('mousemove', (e) => this.move(e));
+    document.addEventListener('mouseup', () => this.end());
+
+    // Touch
+    this.handle.addEventListener('touchstart', (e) => { e.preventDefault(); this.start(e); });
+    document.addEventListener('touchmove', (e) => this.move(e));
+    document.addEventListener('touchend', () => this.end());
+  }
+
+  getClientPos(e) {
+    if (e.touches && e.touches.length > 0) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    return { x: e.clientX, y: e.clientY };
+  }
+
+  start(e) {
+    this.active = true;
+    this.move(e);
+  }
+
+  move(e) {
+    if (!this.active) return;
+    const pos = this.getClientPos(e);
+    const rect = this.base.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+
+    let dx = pos.x - centerX;
+    let dy = pos.y - centerY;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+
+    if (dist > this.maxDist) {
+      dx = (dx / dist) * this.maxDist;
+      dy = (dy / dist) * this.maxDist;
+    }
+
+    this.handle.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+
+    // Determinar dirección (4 direcciones principales)
+    let dir = null;
+    if (dist > 20) {
+      const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+      if (angle > -45 && angle <= 45) dir = 'right';
+      else if (angle > 45 && angle <= 135) dir = 'down';
+      else if (angle > -135 && angle <= -45) dir = 'up';
+      else dir = 'left';
+    }
+
+    if (dir !== this.currentDir) {
+      this.currentDir = dir;
+      if (this.onDirection) this.onDirection(this.player, dir);
+    }
+  }
+
+  end() {
+    this.active = false;
+    this.currentDir = null;
+    this.handle.style.transform = 'translate(-50%, -50%)';
+    this.handle.style.transition = 'transform 0.2s ease';
+    setTimeout(() => { this.handle.style.transition = ''; }, 200);
+  }
+
+  triggerDirection(dir) {
+    if (this.onDirection) this.onDirection(this.player, dir);
+  }
+}
+
+// ══════════════════════════════════════════════
+//  INICIALIZAR JOYSTICKS
+// ══════════════════════════════════════════════
+const joy1 = new VirtualJoystick(
+  document.getElementById('joy1'),
+  document.getElementById('handle1'),
+  1
+);
+const joy2 = new VirtualJoystick(
+  document.getElementById('joy2'),
+  document.getElementById('handle2'),
+  2
+);
+
+joy1.onDirection = handleDirection;
+joy2.onDirection = handleDirection;
+
+// D-Pad buttons
+document.querySelectorAll('.dpad-btn[data-dir]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const player = parseInt(btn.dataset.player);
+    const dir = btn.dataset.dir;
+    handleDirection(player, dir);
+  });
+});
+
+// Botones de acción (confirm/cancel)
+document.querySelectorAll('.ctrl-btn[data-action]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const player = parseInt(btn.dataset.player);
+    const action = btn.dataset.action;
+    handleAction(player, action);
+  });
+});
+
+// Botones de teclado
+document.addEventListener('keydown', (e) => {
+  if (gameState === 'start' && (e.key === 'a' || e.key === 'A' || e.key === 'Enter' || e.key === ' ')) {
+    startGame();
+    return;
+  }
+  if (gameState === 'result' && (e.key === 'Enter' || e.key === ' ')) {
+    resetGame();
+    return;
+  }
+  if (gameState === 'playing') {
+    // Jugador 1: WASD + F (confirm) / G (cancel)
+    if (e.key === 'w' || e.key === 'W') handleDirection(1, 'up');
+    if (e.key === 's' || e.key === 'S') handleDirection(1, 'down');
+    if (e.key === 'a' || e.key === 'A') handleDirection(1, 'left');
+    if (e.key === 'd' || e.key === 'D') handleDirection(1, 'right');
+    if (e.key === 'f' || e.key === 'F') handleAction(1, 'confirm');
+    if (e.key === 'g' || e.key === 'G') handleAction(1, 'cancel');
+
+    // Jugador 2: Flechas + K (confirm) / L (cancel)
+    if (e.key === 'ArrowUp') { handleDirection(2, 'up'); e.preventDefault(); }
+    if (e.key === 'ArrowDown') { handleDirection(2, 'down'); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { handleDirection(2, 'left'); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { handleDirection(2, 'right'); e.preventDefault(); }
+    if (e.key === 'k' || e.key === 'K') handleAction(2, 'confirm');
+    if (e.key === 'l' || e.key === 'L') handleAction(2, 'cancel');
+  }
+});
+
+// ══════════════════════════════════════════════
+//  LÓGICA DEL JUEGO
+// ══════════════════════════════════════════════
+function handleDirection(player, dir) {
+  if (gameState !== 'playing' || questionAnswered) return;
+  if (playerLocked[player]) return;
+
+  const sel = playerSelections[player];
+  let newSel = sel;
+
+  switch (dir) {
+    case 'up':    newSel = sel <= 1 ? sel : sel - 2; break;
+    case 'down':  newSel = sel >= 2 ? sel : sel + 2; break;
+    case 'left':  newSel = sel % 2 === 0 ? sel : sel - 1; break;
+    case 'right': newSel = sel % 2 === 1 ? sel : sel + 1; break;
+  }
+
+  playerSelections[player] = Math.max(0, Math.min(3, newSel));
+  updateOptionHighlights();
+}
+
+function handleAction(player, action) {
+  if (gameState === 'start') { startGame(); return; }
+  if (gameState === 'result') { resetGame(); return; }
+  if (gameState !== 'playing' || questionAnswered) return;
+
+  if (action === 'confirm') {
+    if (playerLocked[player]) return;
+    if (playerSelections[player] === -1) playerSelections[player] = 0;
+    lockPlayer(player);
+  } else if (action === 'cancel') {
+    if (playerLocked[player]) return;
+    playerSelections[player] = -1;
+    updateOptionHighlights();
+  }
+}
+
+function lockPlayer(player) {
+  playerLocked[player] = true;
+
+  // Feedback visual en el joystick
+  const handle = document.getElementById('handle' + player);
+  handle.style.boxShadow = player === 1
+    ? '0 4px 25px rgba(0,170,255,0.8), inset 0 2px 4px rgba(255,255,255,0.3)'
+    : '0 4px 25px rgba(255,0,170,0.8), inset 0 2px 4px rgba(255,255,255,0.3)';
+
+  updateOptionHighlights();
+
+  // Si ambos respondieron, revelar
+  if (playerLocked[1] && playerLocked[2]) {
+    revealAnswer();
+  } else {
+    // Un jugador respondió, esperar al otro o timeout
+  }
+}
+
+function updateOptionHighlights() {
+  const boxes = document.querySelectorAll('.option-box');
+  boxes.forEach((box, i) => {
+    box.classList.remove('p1-hover', 'p2-hover');
+    if (playerSelections[1] === i && !playerLocked[1]) box.classList.add('p1-hover');
+    if (playerSelections[2] === i && !playerLocked[2]) box.classList.add('p2-hover');
+
+    // Mostrar cursor si está bloqueado
+    const p1cursor = box.querySelector('.p1-cursor');
+    const p2cursor = box.querySelector('.p2-cursor');
+    if (playerLocked[1]) {
+      p1cursor.style.display = (playerSelections[1] === i) ? 'block' : 'none';
+    }
+    if (playerLocked[2]) {
+      p2cursor.style.display = (playerSelections[2] === i) ? 'block' : 'none';
+    }
+  });
+}
+
+function revealAnswer() {
+  questionAnswered = true;
+  clearInterval(timerInterval);
+
+  const correct = questions[currentQuestion].correct;
+  const boxes = document.querySelectorAll('.option-box');
+
+  setTimeout(() => {
+    boxes.forEach((box, i) => {
+      if (i === correct) {
+        box.classList.add('correct');
+      } else {
+        if (playerLocked[1] && playerSelections[1] === i) box.classList.add('wrong');
+        if (playerLocked[2] && playerSelections[2] === i) box.classList.add('wrong');
+      }
+    });
+
+    // Calcular puntos
+    if (playerLocked[1] && playerSelections[1] === correct) {
+      const timeBonus = Math.ceil(timer / QUESTION_TIME * 5);
+      scores[1] += 10 + timeBonus;
+    }
+    if (playerLocked[2] && playerSelections[2] === correct) {
+      const timeBonus = Math.ceil(timer / QUESTION_TIME * 5);
+      scores[2] += 10 + timeBonus;
+    }
+
+    updateScoreDisplays();
+
+    // Siguiente pregunta
+    setTimeout(() => {
+      currentQuestion++;
+      if (currentQuestion >= TOTAL_QUESTIONS) {
+        showResults();
+      } else {
+        loadQuestion();
+      }
+    }, 2000);
+  }, 500);
+}
+
+function updateScoreDisplays() {
+  document.getElementById('score1').textContent = `PUNTOS: ${scores[1]}`;
+  document.getElementById('score2').textContent = `PUNTOS: ${scores[2]}`;
+}
+
+// ══════════════════════════════════════════════
+//  FLUJO DEL JUEGO
+// ══════════════════════════════════════════════
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startGame() {
+  gameState = 'playing';
+  // 🔀 SELECCIONA 10 PREGUNTAS RANDOM DEL POOL
+  questions = shuffleArray(allQuestions).slice(0, TOTAL_QUESTIONS);
+  currentQuestion = 0;
+  scores = { 1: 0, 2: 0 };
+  updateScoreDisplays();
+
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('resultScreen').style.display = 'none';
+  document.getElementById('questionScreen').style.display = 'flex';
+
+  loadQuestion();
+}
+
+function loadQuestion() {
+  const q = questions[currentQuestion];
+  questionAnswered = false;
+  playerSelections = { 1: -1, 2: -1 };
+  playerLocked = { 1: false, 2: false };
+  timer = QUESTION_TIME;
+
+  // Resetear handles
+  document.getElementById('handle1').style.boxShadow = '';
+  document.getElementById('handle2').style.boxShadow = '';
+
+  // Actualizar UI
+  document.getElementById('qCategory').textContent = q.category;
+  document.getElementById('qTimer').textContent = timer;
+  document.getElementById('qProgress').textContent = `${currentQuestion + 1}/${TOTAL_QUESTIONS}`;
+  document.getElementById('qText').textContent = q.question;
+
+  const boxes = document.querySelectorAll('.option-box');
+  boxes.forEach((box, i) => {
+    box.className = 'option-box';
+    box.querySelector('.opt-text').textContent = q.options[i];
+    box.querySelector('.p1-cursor').style.display = 'none';
+    box.querySelector('.p2-cursor').style.display = 'none';
+  });
+
+  // Iniciar timer
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timer--;
+    document.getElementById('qTimer').textContent = timer;
+    if (timer <= 5) {
+      document.getElementById('qTimer').style.color = '#ff2222';
+    } else {
+      document.getElementById('qTimer').style.color = '#ff4444';
+    }
+    if (timer <= 0) {
+      clearInterval(timerInterval);
+      // Auto-locked: los que no respondieron pierden
+      if (!playerLocked[1]) playerLocked[1] = true;
+      if (!playerLocked[2]) playerLocked[2] = true;
+      revealAnswer();
+    }
+  }, 1000);
+}
+
+function showResults() {
+  gameState = 'result';
+  clearInterval(timerInterval);
+
+  document.getElementById('questionScreen').style.display = 'none';
+  document.getElementById('resultScreen').style.display = 'block';
+
+  document.getElementById('finalScore1').textContent = scores[1];
+  document.getElementById('finalScore2').textContent = scores[2];
+
+  const banner = document.getElementById('winnerBanner');
+  banner.className = 'winner-banner';
+  if (scores[1] > scores[2]) {
+    banner.classList.add('p1-wins');
+    banner.textContent = '🏆 ¡JUGADOR 1 GANA! 🏆';
+  } else if (scores[2] > scores[1]) {
+    banner.classList.add('p2-wins');
+    banner.textContent = '🏆 ¡JUGADOR 2 GANA! 🏆';
+  } else {
+    banner.classList.add('draw');
+    banner.textContent = '🤝 ¡EMPATE! 🤝';
+  }
+}
+
+function resetGame() {
+  document.getElementById('resultScreen').style.display = 'none';
+  document.getElementById('startScreen').style.display = 'block';
+  gameState = 'start';
+}
+
+// ══════════════════════════════════════════════
+//  BOTÓN JUGAR DE NUEVO
+// ══════════════════════════════════════════════
+document.getElementById('playAgainBtn').addEventListener('click', resetGame);
+
+// ══════════════════════════════════════════════
+//  CLICK EN PANTALLA DE INICIO
+// ══════════════════════════════════════════════
+document.getElementById('tvScreen').addEventListener('click', () => {
+  if (gameState === 'start') startGame();
+});
+
+</script>
+</body>
+</html>
